@@ -369,5 +369,6 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: self.send_json({"error":str(e)},400)
 
 if __name__=="__main__":
-    print("FlytBase agent http://localhost:8010  starts empty · gemini:",bool(GEMINI_KEY))
-    ThreadingHTTPServer(("127.0.0.1",8010),H).serve_forever()
+    port=int(os.environ.get("PORT","8010"))
+    print(f"FlytBase agent http://0.0.0.0:{port}  starts empty · gemini:",bool(GEMINI_KEY))
+    ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever()
