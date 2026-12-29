@@ -488,7 +488,7 @@ flytbase-agent/
 ├── tests.py                # 12 unseen-input tests
 ├── assets/
 │   ├── dashboard.svg       # Dashboard screenshot
-│   └── ask-evidence.svg    # Grounded Qask-evidence.png    # Grounded Q&A screenshotA screenshot
+│   └── ask-evidence.svg    # Grounded Q&A screenshot
 ├── render.yaml             # Render blueprint (secret prompted at deploy)
 ├── Dockerfile              # Container image with ffmpeg
 ├── Procfile                # Procfile-based hosting
