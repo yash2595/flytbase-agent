@@ -1,0 +1,394 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlytBase — Patrol Intelligence</title>
+<style>
+:root{
+ --paper:#f3f1ea;--card:#fbfaf6;--card2:#fff;--ink:#17181c;--ink2:#3d3f45;--mut:#7a7c80;--faint:#a8a49a;
+ --line:#e2ded2;--line2:#d4cfbf;--signal:#e4572e;--signal-soft:#fbe9e1;--red:#c62f2f;--amber:#b97d10;--ok:#2e7d4f;
+ --navy:#1c2733;--map:#e9e6da;--mapline:#d8d2bf;
+ --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+ --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+ --serif:Georgia,"Times New Roman",serif;
+ --sh:0 1px 2px rgba(28,25,16,.05),0 8px 24px -12px rgba(28,25,16,.14);
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--paper);color:var(--ink);font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:#f6cdb8}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:6px}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#cfc9b8;border-radius:99px;border:2px solid var(--paper)}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:10px 22px;
+ background:rgba(243,241,234,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--navy);display:grid;place-items:center;flex:none;box-shadow:var(--sh)}
+.brand b{font-size:15px;letter-spacing:-.01em}
+.brand span{color:var(--mut);font-size:12.5px;margin-left:8px}
+.topbar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--card);border-radius:99px;padding:5px 12px;font-size:12px;color:var(--ink2)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.dot.on{background:var(--ok);box-shadow:0 0 0 3px rgba(46,125,79,.16)}
+.clock{font:12px var(--mono);color:var(--mut)}
+.clock b{color:var(--signal);font-weight:700}
+.btn{background:var(--ink);color:#fff;border:1px solid var(--ink);border-radius:9px;padding:8px 15px;font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn:hover{background:#000;transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink2);border-color:var(--line2)}
+.btn.ghost:hover{background:var(--card2);color:var(--ink)}
+.btn.signal{background:var(--signal);border-color:var(--signal)}
+.btn.signal:hover{background:#cf4a24}
+.btn.sm{padding:5px 11px;font-size:12.5px;border-radius:8px}
+
+/* ---------- headline strip ---------- */
+.wrap{max-width:1560px;margin:0 auto;padding:22px 22px 48px}
+.head{display:flex;align-items:flex-end;gap:32px;margin:4px 2px 18px}
+.head h1{font-family:var(--serif);font-weight:500;font-size:34px;letter-spacing:-.015em;line-height:1.12;max-width:640px}
+.head h1 em{font-style:italic;color:var(--signal)}
+.head p{color:var(--mut);font-size:13.5px;margin-top:7px;max-width:600px}
+.stats{margin-left:auto;display:flex;gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;flex:none}
+.stat{padding:12px 20px;border-right:1px solid var(--line);min-width:118px}
+.stat:last-child{border-right:0}
+.stat .k{font:600 10px var(--mono);letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.stat .v{font-size:26px;font-weight:650;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat .d{font-size:11.5px;color:var(--mut)}
+.stat.hot .v{color:var(--red)}
+.stat{box-shadow:none;background:transparent}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:308px minmax(0,1fr) 348px;gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.phead{display:flex;align-items:baseline;gap:9px;padding:15px 18px 0}
+.phead h2{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.phead .hint{color:var(--faint);font-size:11.5px;margin-left:auto;text-align:right}
+.phead .count{font:600 11px var(--mono);background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--ink2)}
+.phead .count.hot{background:var(--red);border-color:var(--red);color:#fff}
+.pbody{padding:13px 18px 17px}
+.empty{color:var(--faint);font-size:12.5px;text-align:center;padding:22px 10px;border:1.5px dashed var(--line2);border-radius:12px;line-height:1.6}
+
+/* intake */
+.drop{border:1.5px dashed var(--line2);border-radius:13px;padding:16px 16px 15px;text-align:center;transition:.18s;background:var(--card2)}
+.drop.over{border-color:var(--signal);background:var(--signal-soft)}
+.drop .ic{width:42px;height:42px;margin:0 auto 10px;border-radius:12px;background:var(--navy);display:grid;place-items:center}
+.drop b{font-size:14px;display:block}
+.drop span{color:var(--mut);font-size:12px;display:block;margin:3px 0 13px;line-height:1.5}
+.meta{display:grid;grid-template-columns:1fr 104px;gap:9px;margin-top:11px}
+label{font:600 10px var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);display:block;margin:0 0 5px 1px}
+input,select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13.5px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--faint)}
+input:hover,select:hover{border-color:var(--line2)}
+input:focus,select:focus{outline:none;border-color:var(--signal);box-shadow:0 0 0 3px rgba(228,87,46,.14)}
+input[type=time]{font-family:var(--mono);font-size:12.5px}
+.full{grid-column:1/-1}
+.pipe{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}
+.pipe div{display:grid;grid-template-columns:26px 1fr;gap:3px;padding:8px 0;border-top:1px solid var(--line)}
+.pipe div:first-child{border-top:0;padding-top:2px}
+.pipe i{font:700 11px var(--mono);font-style:normal;color:var(--signal);padding-top:2px}
+.pipe b{font-size:13px}
+.pipe span{grid-column:2;font-size:12px;color:var(--mut);line-height:1.45}
+
+/* site plan */
+.mapwrap{position:relative;background:var(--map)}
+.mapwrap svg{display:block;width:100%;height:auto}
+.maplegend{position:absolute;left:14px;bottom:12px;display:flex;gap:6px;flex-wrap:wrap}
+.maplegend span{font:600 10.5px var(--mono);background:rgba(251,250,246,.92);border:1px solid var(--line2);border-radius:99px;padding:3px 10px;color:var(--ink2)}
+.maplegend .hot{color:var(--red);border-color:#e5b4b4}
+.mapnote{position:absolute;right:14px;top:12px;font:11px var(--mono);color:var(--mut);background:rgba(251,250,246,.9);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+
+/* evidence filmstrip */
+.film{display:flex;gap:12px;overflow-x:auto;padding:4px 18px 16px;scroll-snap-type:x proximity}
+.fcard{flex:0 0 218px;scroll-snap-align:start;background:var(--card2);border:1px solid var(--line);border-radius:13px;overflow:hidden;transition:.16s}
+.fcard:hover{transform:translateY(-2px);box-shadow:var(--sh);border-color:var(--line2)}
+.fcard.flag{border-color:#e0a9a9;box-shadow:0 0 0 1px #e0a9a9}
+.scene{height:104px;position:relative;overflow:hidden}
+.scene img{width:100%;height:100%;object-fit:cover;display:block}
+.scene .fid{position:absolute;left:9px;top:8px;font:700 10.5px var(--mono);background:rgba(20,22,26,.72);color:#fff;border-radius:6px;padding:2px 7px}
+.scene .ftime{position:absolute;right:9px;top:8px;font:700 11px var(--mono);background:rgba(20,22,26,.72);color:#fff;border-radius:6px;padding:2px 7px}
+.scene .flagdot{position:absolute;left:9px;bottom:9px;font:700 9.5px var(--mono);letter-spacing:.08em;background:var(--red);color:#fff;border-radius:6px;padding:2px 7px}
+.fmeta{padding:11px 13px 13px}
+.fmeta h3{font-size:13px;font-weight:650}
+.fmeta p{color:var(--ink2);font-size:12.5px;margin:2px 0 8px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:36px}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:2px 8px;font-size:11px;color:var(--ink2);max-width:100%}
+.tag b{font:700 10px var(--mono);color:var(--ok);white-space:nowrap}
+.tag.low b{color:var(--amber)}
+.src{color:var(--faint);font:10.5px var(--mono);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* alerts */
+.alert{border:1px solid var(--line);border-left:3px solid var(--faint);border-radius:12px;padding:13px 14px;background:var(--card2)}
+.alert+.alert{margin-top:10px}
+.alert.HIGH{border-left-color:var(--red);background:#fdf3f2}
+.alert.MEDIUM{border-left-color:#d99a16}
+.alert.SAFETY{border-left-color:#2f6fb2}
+.alert .top{display:flex;align-items:center;gap:8px}
+.sev{font:700 9.5px var(--mono);letter-spacing:.11em;padding:3px 7px;border-radius:5px;flex:none}
+.sev.HIGH{color:#fff;background:var(--red)}
+.sev.MEDIUM{color:#6b4a05;background:#f6e3b4}
+.sev.SAFETY{color:#fff;background:#2f6fb2}
+.alert h3{font-size:13.5px;font-weight:650;line-height:1.35}
+.alert .why{color:var(--ink2);font-size:12.5px;margin:6px 0 9px;line-height:1.5}
+.alert .foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{font:10.5px var(--mono);color:var(--mut);border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:2px 7px}
+.alert .btn{margin-left:auto}
+
+/* ask */
+.askrow{display:flex;gap:8px}.askrow input{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:99px;padding:4px 11px;font-size:12px;transition:.15s}
+.chips button:hover{color:var(--ink);border-color:var(--ink2);background:var(--card2)}
+.answer{border:1px solid #ecc9b8;background:var(--signal-soft);border-radius:12px;padding:13px 14px;margin-top:12px;font-size:13px;line-height:1.6;white-space:pre-wrap}
+.answer .src{color:var(--signal);font-weight:600}
+
+/* teach */
+.row{display:flex;gap:8px}.row input{flex:1}
+details{margin-top:15px;border-top:1px solid var(--line);padding-top:13px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2);list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-family:var(--mono);color:var(--signal);margin-right:8px;font-weight:700}
+details[open] summary::before{content:"–"}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}
+.reviewacts{display:flex;gap:8px;margin-top:10px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,8px);background:var(--navy);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:11px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 14px 34px rgba(20,22,26,.3);z-index:30}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1180px){.grid{grid-template-columns:1fr 1fr}.col:last-child{grid-column:1/-1}.head{flex-direction:column;align-items:flex-start}.stats{margin-left:0;flex-wrap:wrap}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:16px 14px 40px}.head h1{font-size:27px}.brand span{display:none}}
+</style></head><body>
+
+<header class="topbar">
+ <div class="mark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f3f1ea" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></div>
+ <div class="brand"><b>FlytBase</b><span>Patrol Intelligence</span></div>
+ <span class="pill"><span class="dot" id="gdot"></span><span id="gemini">Gemini vision: …</span></span>
+ <span class="pill" id="mode">Starts empty · your data only</span>
+ <div class="sp"></div>
+ <span class="clock" id="liveclock"></span>
+ <button class="btn ghost sm" id="sample">Load sample patrol</button>
+ <button class="btn ghost sm" id="clear">Clear</button>
+</header>
+
+<div class="wrap">
+ <div class="head">
+  <div><h1 id="headline">Nothing is pre-fed. <em>Show it your patrol.</em></h1>
+  <p>Give it an image, a video, a log — or just type what happened. It indexes <b>your</b> input, applies your rules, and answers only from that evidence.</p></div>
+  <section class="stats">
+   <div class="stat"><div class="k">Frames indexed</div><div class="v" id="sFrames">0</div><div class="d">from your input only</div></div>
+   <div class="stat"><div class="k">Episodes flagged</div><div class="v" id="sAlerts">0</div><div class="d">one alert per episode</div></div>
+   <div class="stat" id="statHigh"><div class="k">High severity</div><div class="v" id="sHigh">0</div><div class="d">needs attention first</div></div>
+   <div class="stat"><div class="k">Held for review</div><div class="v" id="sReview">0</div><div class="d">uncertain, never guessed</div></div>
+  </section>
+ </div>
+
+ <div class="grid">
+  <!-- left: intake + teach -->
+  <div class="col">
+   <section class="panel"><div class="phead"><h2>Feed the patrol</h2><span class="hint">any site, any subject</span></div>
+   <div class="pbody">
+    <div class="drop" id="drop">
+     <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f3f1ea" stroke-width="2"><path d="M12 16V4m0 0 4.5 4.5M12 4 7.5 8.5"/><path d="M4 16v3a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-3"/></svg></div>
+     <b>Drop footage or a patrol log</b>
+     <span>Image · video · text · CSV · JSON.<br>It responds to what you give it — nothing is pre-fed.</span>
+     <button class="btn signal" id="pick">Choose files</button>
+     <input type="file" id="file" multiple accept="image/*,video/*,.txt,.csv,.json,.log,.md" hidden>
+    </div>
+    <div class="meta">
+     <div><label>Zone · optional</label><input id="zone" placeholder="North Warehouse"></div>
+     <div><label>Time</label><input id="time" type="time" value="12:00"></div>
+     <div class="full"><label>Note for the agent · optional</label><input id="note" placeholder="Night patrol — watch the gate"></div>
+    </div>
+   </div></section>
+
+   <section class="panel" id="teach"><div class="phead"><h2>Teach it something new</h2><span class="hint">English or Hinglish</span></div>
+   <div class="pbody">
+    <label>Observation</label>
+    <div class="row"><input id="obs" placeholder="02:30 warehouse, unknown red car entered, 88%"><button class="btn" id="addObs">Add</button></div>
+    <details><summary>Add your own rule</summary><div class="form">
+     <div class="full"><label>Rule name</label><input id="rName" placeholder="Vehicle at warehouse at night"></div>
+     <div><label>Object contains</label><input id="rObj" placeholder="vehicle"></div>
+     <div><label>Zone · blank = any</label><input id="rZone"></div>
+     <div><label>Severity</label><select id="rSev"><option>MEDIUM</option><option>HIGH</option><option>SAFETY</option></select></div>
+     <div><label>From</label><input id="rFrom" type="time" value="00:00"></div>
+     <div><label>To</label><input id="rTo" type="time" value="05:00"></div>
+     <div class="full"><button class="btn signal" id="addRule" style="width:100%">Save rule &amp; re-check my data</button></div>
+    </div></details>
+   </div></section>
+
+   <section class="panel"><div class="phead"><h2>How it works</h2></div>
+   <div class="pbody"><div class="pipe">
+    <div><i>01</i><b>Ingest</b><span>Your footage &amp; logs — the index starts empty.</span></div>
+    <div><i>02</i><b>Perceive</b><span>Gemini vision, every object confidence-scored.</span></div>
+    <div><i>03</i><b>Judge</b><span>Rules collapse frames into one alert per episode.</span></div>
+    <div><i>04</i><b>Answer</b><span>Only from evidence, frame IDs cited — or honestly unmatched.</span></div>
+   </div></div></section>
+  </div>
+
+  <!-- centre: site plan + evidence -->
+  <div class="col">
+   <section class="panel"><div class="phead"><h2>Site plan</h2><span class="hint">built from your zones — red pins need attention</span></div>
+   <div class="pbody" style="padding:13px 14px 14px">
+    <div class="mapwrap" id="mapwrap"></div>
+   </div></section>
+
+   <section class="panel" id="evidence"><div class="phead"><h2>Evidence</h2><span class="count" id="nFrames">0</span><span class="hint">every frame came from you</span></div>
+   <div class="film" id="frames" style="padding-top:13px"></div></section>
+  </div>
+
+  <!-- right: alerts + ask + review -->
+  <div class="col">
+   <section class="panel" id="alerts-panel"><div class="phead"><h2>Needs your attention</h2><span class="count" id="nAlerts">0</span><span class="hint">reason + evidence</span></div>
+   <div class="pbody" id="alerts"></div></section>
+
+   <section class="panel" id="ask-panel"><div class="phead"><h2>Ask what happened</h2><span class="hint">cited, or unmatched</span></div>
+   <div class="pbody">
+    <div class="askrow"><input id="q" placeholder="Gate par raat ko kaun tha?"><button class="btn signal" id="ask">Ask</button></div>
+    <div class="chips">
+     <button data-q="What objects were seen?">What objects were seen?</button>
+     <button data-q="Gate par raat ko kaun tha?">Gate par raat ko kaun tha?</button>
+     <button data-q="Kitne vehicle aaye?">Kitne vehicle aaye?</button>
+    </div>
+    <div id="answer"></div>
+   </div></section>
+
+   <section class="panel" id="review-panel"><div class="phead"><h2>Waiting for your judgement</h2><span class="count" id="nReview">0</span><span class="hint">low confidence</span></div>
+   <div class="pbody" id="review"></div></section>
+  </div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(m){$("toast").textContent=m;$("toast").classList.add("on");setTimeout(()=>$("toast").classList.remove("on"),2600)}
+async function api(p,b){const r=await fetch(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");return d}
+function tick(){const d=new Date();$("liveclock").innerHTML="<b>● LIVE</b> "+d.toLocaleTimeString("en-IN",{hour12:false,timeZone:"Asia/Kolkata"})+" IST"}
+tick();setInterval(tick,1000);
+
+/* ---- site plan: zones from user data, laid out deterministically ---- */
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function zonePos(zone,i,n,W,H){
+ const slots=[[.17,.55],[.83,.52],[.50,.84],[.17,.84],[.83,.84],[.50,.15],[.31,.32],[.69,.32]];
+ if(n<=slots.length){const[x,y]=slots[i];return[x*W,y*H]}
+ const h=hash(zone);return[(0.12+ (h%76)/100)*W,(0.14+((h>>7)%72)/100)*H];
+}
+function renderMap(s,flagged){
+ const W=760,H=430,zones=[...new Set(s.frames.map(f=>f.zone))];
+ const pos={};zones.forEach((z,i)=>pos[z]=zonePos(z,i,zones.length,W,H));
+ const flagZones=new Set(s.frames.filter(f=>flagged.has(f.id)).map(f=>f.zone));
+ let g="";
+ for(let x=0;x<=W;x+=38)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#ddd7c4" stroke-width="1"/>`;
+ for(let y=0;y<=H;y+=38)g+=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#ddd7c4" stroke-width="1"/>`;
+ const green=[[40,150,120,60],[600,150,130,64],[180,352,150,52],[470,352,110,52]]
+   .map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#d5ddc4"/>`).join("");
+ const blocks=[[70,60,150,84,"BLOCK A"],[540,52,160,78,"BLOCK B"],[300,300,180,86,"DEPOT"],[60,318,120,64,"ANNEXE"],[590,300,130,70,"STORE"],[330,84,110,60,"OFFICE"]]
+   .map(([x,y,w,h,t])=>`<g><rect x="${x+4}" y="${y+5}" width="${w}" height="${h}" rx="6" fill="rgba(28,39,51,.13)"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#e3ddcb" stroke="#bdb49a"/><path d="M${x} ${y+h/2} H${x+w}" stroke="#cfc8ae"/><rect x="${x+10}" y="${y+10}" width="${w-20}" height="${h-20}" rx="4" fill="none" stroke="#d5cfba"/><text x="${x+w/2}" y="${y+20}" text-anchor="middle" font="600 9px ui-monospace,monospace" letter-spacing="2" fill="#a39a7d">${t}</text></g>`).join("");
+ const frame=`<rect x="14" y="14" width="${W-28}" height="${H-28}" rx="10" fill="none" stroke="#b6ad92" stroke-width="1.6" stroke-dasharray="7 6"/>
+  <g transform="translate(${W-46},92)"><circle r="17" fill="rgba(251,250,246,.92)" stroke="#c9c2ab"/><path d="M0-12 L4 3 L0 0 L-4 3 Z" fill="#c62f2f"/><text y="14" text-anchor="middle" font="700 8.5px ui-monospace,monospace" fill="#7a7c80">N</text></g>
+  <g transform="translate(${W-150},${H-32})"><rect width="50" height="5" fill="#1c2733"/><rect x="50" width="50" height="5" fill="#fbfaf6" stroke="#c9c2ab"/><text x="0" y="-6" font="600 9px ui-monospace,monospace" fill="#7a7c80">0</text><text x="92" y="-6" font="600 9px ui-monospace,monospace" fill="#7a7c80">100 m</text></g>`;
+ const roads=`<path d="M0 238 H${W}" stroke="#fbfaf6" stroke-width="26"/><path d="M0 238 H${W}" stroke="#c9c2ab" stroke-width="1.6" stroke-dasharray="14 10"/>
+              <path d="M392 0 V${H}" stroke="#fbfaf6" stroke-width="22"/><path d="M392 0 V${H}" stroke="#c9c2ab" stroke-width="1.6" stroke-dasharray="14 10"/>`;
+ let path="",pins="";
+ if(s.frames.length){
+  const pts=s.frames.map(f=>pos[f.zone]);
+  path=`<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="#1c2733" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".55"/>`;
+  const last=pts[pts.length-1];
+  pins+=`<g transform="translate(${last[0]+34},${last[1]-38})"><circle r="13" fill="#1c2733"/><g stroke="#f3f1ea" stroke-width="1.8" fill="none"><circle r="2.6"/><path d="M0-7v3M0 4v3M-7 0h3M4 0h3"/></g><text y="-19" text-anchor="middle" font="700 10px ui-monospace,monospace" fill="#1c2733">DRONE</text></g>`;
+ }
+ zones.forEach(z=>{
+  const[x,y]=pos[z],hot=flagZones.has(z),n=s.frames.filter(f=>f.zone===z).length;
+  pins+=`<g transform="translate(${x},${y})"><circle r="34" fill="${hot?"rgba(198,47,47,.07)":"rgba(28,39,51,.05)"}" stroke="${hot?"rgba(198,47,47,.4)":"rgba(28,39,51,.22)"}" stroke-dasharray="4 5"/>
+   ${hot?`<circle r="21" fill="rgba(198,47,47,.14)"><animate attributeName="r" values="15;24;15" dur="2.2s" repeatCount="indefinite"/></circle>`:""}
+   <circle r="10" fill="${hot?"#c62f2f":"#fbfaf6"}" stroke="${hot?"#c62f2f":"#1c2733"}" stroke-width="2.4"/>
+   <text y="3.5" text-anchor="middle" font="700 10px ui-monospace,monospace" fill="${hot?"#fff":"#1c2733"}">${n}</text>
+   <text y="27" text-anchor="middle" font="600 12px -apple-system,sans-serif" fill="#17181c" style="paint-order:stroke" stroke="#e9e6da" stroke-width="4">${esc(z)}</text></g>`;
+ });
+ $("mapwrap").innerHTML=
+  `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Site plan">${g}${green}${blocks}${roads}${frame}${path}${pins}
+   ${!zones.length?`<text x="${W/2}" y="${H/2-8}" text-anchor="middle" font="italic 500 21px Georgia,serif" fill="#8a8676">Your site will draw itself here.</text>
+   <text x="${W/2}" y="${H/2+20}" text-anchor="middle" font="12.5px -apple-system,sans-serif" fill="#a8a49a">Add footage or an observation — zones, pins and the drone path appear from your data.</text>`:""}
+  </svg>
+  <div class="mapnote">${zones.length} zone${zones.length===1?"":"s"} · ${s.stats.frames} frame${s.stats.frames===1?"":"s"}</div>
+  <div class="maplegend">${zones.map(z=>`<span class="${flagZones.has(z)?"hot":""}">${flagZones.has(z)?"● ":""}${esc(z)}</span>`).join("")||"<span>no zones yet</span>"}</div>`;
+}
+
+/* ---- evidence scene (no thumbnail -> time-of-day scene, drawn) ---- */
+function scene(f){
+ const h=parseInt(f.time);
+ const sky=h<5?["#141b2a","#232f47"]:h<8?["#e8a06a","#f6d9ae"]:h<17?["#a8c8e0","#e6eef2"]:h<20?["#d97b4f","#f2c49b"]:["#1a2133","#2c3752"];
+ const night=h<6||h>=19;
+ const kind=(f.objects[0]?.label||"object");
+ const sil=kind==="person"
+  ?`<g fill="#14181f"><circle cx="109" cy="40" r="7.5"/><path d="M109 47 c-7 0-11 5-11 12 l-3 20 6 2 3-15 v38 h6 v-24 h4 v24 h6 V66 l3 15 6-2 -3-20 c0-7-4-12-11-12 z"/></g>`
+  :kind==="vehicle"
+  ?`<g fill="#14181f"><path d="M52 92 l10-20 a8 8 0 0 1 8-5 h52 l16 12 h18 a8 8 0 0 1 8 8 v5 z"/><circle cx="78" cy="94" r="9"/><circle cx="138" cy="94" r="9"/></g>`
+  :kind==="animal"
+  ?`<g fill="#14181f"><ellipse cx="106" cy="84" rx="30" ry="15"/><circle cx="136" cy="70" r="10"/><path d="M84 94 v12 M124 94 v12" stroke="#14181f" stroke-width="6"/></g>`
+  :`<g fill="#14181f"><rect x="88" y="58" width="42" height="46" rx="5"/><path d="M88 74 h42" stroke="#f3f1ea" stroke-width="3" opacity=".35"/></g>`;
+ return `<svg viewBox="0 0 218 104" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">
+  <defs><linearGradient id="sk${f.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+  <rect width="218" height="104" fill="url(#sk${f.id})"/>
+  ${night?`<circle cx="186" cy="22" r="9" fill="#f3ecd8"/><circle cx="182" cy="19" r="8" fill="${sky[0]}" opacity=".55"/>`
+         :`<circle cx="186" cy="24" r="12" fill="#fff3cf"/>`}
+  ${night?Array.from({length:22},(_,i)=>`<circle cx="${(i*47)%214+3}" cy="${(i*29)%52+4}" r="${i%3?1:1.6}" fill="#f3ecd8" opacity="${.4+(i%5)*.12}"/>`).join(""):""}
+  <g fill="#1d242e" opacity=".55"><rect x="6" y="52" width="26" height="40"/><rect x="36" y="62" width="18" height="30"/><rect x="168" y="56" width="22" height="36"/><rect x="194" y="66" width="18" height="26"/></g>
+  <path d="M0 84 Q60 72 118 82 T218 80 V104 H0 Z" fill="#232a33" opacity=".92"/>
+  <rect y="94" width="218" height="10" fill="#171c23"/>${sil}</svg>`;
+}
+
+function render(s){
+ const flagged=new Set(s.alerts.flatMap(a=>a.frames));
+ $("sFrames").textContent=s.stats.frames;$("sAlerts").textContent=s.stats.alerts;
+ $("sHigh").textContent=s.stats.high;$("sReview").textContent=s.stats.review;
+ $("nFrames").textContent=s.stats.frames;$("nAlerts").textContent=s.stats.alerts;$("nReview").textContent=s.stats.review;
+ $("nAlerts").classList.toggle("hot",s.stats.high>0);
+ $("statHigh").classList.toggle("hot",s.stats.high>0);
+ $("mode").textContent=s.mode==="sample"?"Optional sample loaded":s.stats.frames?"Your data · "+s.stats.frames+" frame(s)":"Starts empty · your data only";
+ $("gemini").textContent=s.gemini_configured?"Gemini vision connected":"Gemini off · parser + review";
+ $("gdot").classList.toggle("on",!!s.gemini_configured);
+ $("headline").innerHTML=!s.stats.frames?"Nothing is pre-fed. <em>Show it your patrol.</em>"
+   :s.stats.high?s.stats.high+" moment"+(s.stats.high>1?"s":"")+" needed <em>your attention.</em>"
+   :"Your patrol is indexed. <em>Nothing urgent.</em>";
+ renderMap(s,flagged);
+ $("frames").innerHTML=s.frames.length?s.frames.map(f=>`<article class="fcard ${flagged.has(f.id)?"flag":""}">
+   <div class="scene">${f.thumb?`<img src="${f.thumb}" alt="">`:scene(f)}
+    <span class="fid">${f.id}</span><span class="ftime">${esc(f.time)}</span>
+    ${flagged.has(f.id)?'<span class="flagdot">FLAGGED</span>':""}</div>
+   <div class="fmeta"><h3>${esc(f.zone)}</h3><p>${esc(f.activity)}</p>
+   <div class="tags">${f.objects.map(o=>`<span class="tag ${o.confidence<.7?"low":""}">${esc(o.detail||o.label)}<b>${Math.round(o.confidence*100)}%</b></span>`).join("")}</div>
+   <div class="src">${esc(f.source)} · battery ${f.telemetry.battery}% · alt ${f.telemetry.alt}m</div></div></article>`).join("")
+  :'<div class="empty" style="flex:1">No frames yet.<br>Drop footage on the left — that is where this begins.</div>';
+ $("alerts").innerHTML=s.alerts.length?s.alerts.map(a=>`<div class="alert ${a.severity}">
+   <div class="top"><span class="sev ${a.severity}">${a.severity}</span><h3>${esc(a.title)}</h3></div>
+   <p class="why">${esc(a.why)}</p>
+   <div class="foot"><span class="chip">${a.id}</span><span class="chip">${esc(a.time)} · ${esc(a.zone)}</span>
+   <span class="chip">evidence ${a.frames.join(" · ")}</span><span class="chip">${a.status}</span>
+   ${a.status==="open"?`<button class="btn ghost sm" onclick="ack('${a.id}')">Acknowledge</button>`:""}</div></div>`).join("")
+  :'<div class="empty">No alerts.<br>Nothing is asking for your attention.</div>';
+ $("review").innerHTML=s.review.length?s.review.map(r=>`<div class="alert MEDIUM">
+   <div class="top"><span class="sev MEDIUM">REVIEW</span><h3>${r.frame} · ${esc(r.zone)}</h3></div>
+   <p class="why">${esc(r.detail)} — ${Math.round(r.confidence*100)}% confidence. ${esc(r.why)}</p>
+   <div class="reviewacts"><button class="btn sm" onclick="review('${r.frame}','approved')">Approve</button>
+   <button class="btn ghost sm" onclick="review('${r.frame}','rejected')">Reject</button></div></div>`).join("")
+  :'<div class="empty">Review queue is empty.<br>Uncertain detections land here, never as alerts.</div>';
+}
+async function refresh(){render(await (await fetch("/api/state")).json())}
+window.ack=async id=>render((await api("/api/ack",{id})).state);
+window.review=async(frame,decision)=>render((await api("/api/review",{frame,decision})).state);
+async function upload(files){for(const file of files){toast("Indexing "+file.name+" …");
+ const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(file)});
+ try{const d=await api("/api/upload",{filename:file.name,mime:file.type||"text/plain",data_b64:b64,zone:$("zone").value,time:$("time").value||"12:00",note:$("note").value});render(d.state);toast(file.name+" → "+d.added.join(", "))}catch(e){toast(e.message)}}}
+$("pick").onclick=()=>$("file").click();$("file").onchange=e=>upload(e.target.files);
+const drop=$("drop");["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>upload(e.dataTransfer.files));
+$("sample").onclick=async()=>{render((await api("/api/sample")).state);toast("Optional sample loaded")};
+$("clear").onclick=async()=>{render((await api("/api/clear")).state);toast("Cleared — back to empty")};
+$("addObs").onclick=async()=>{const t=$("obs").value.trim();if(!t)return;render((await api("/api/observe",{text:t,zone:$("zone").value,time:$("time").value})).state);$("obs").value="";toast("Observation indexed")};
+$("addRule").onclick=async()=>{render((await api("/api/rule",{name:$("rName").value,object:$("rObj").value,zone:$("rZone").value,severity:$("rSev").value,from:$("rFrom").value,to:$("rTo").value,min_count:1})).state);toast("Rule saved — your data re-checked")};
+async function ask(){const q=$("q").value.trim();if(!q)return;$("answer").innerHTML='<div class="answer">Checking your frames…</div>';
+ const d=await api("/api/ask",{question:q});
+ $("answer").innerHTML=`<div class="answer">${esc(d.answer)}\n\n<span class="src">${esc(d.method)}${d.citations.length?" · "+d.citations.join(", "):""}</span></div>`}
+$("ask").onclick=ask;
+document.querySelectorAll(".chips button").forEach(b=>b.onclick=()=>{$("q").value=b.dataset.q;ask()});
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
+$("obs").addEventListener("keydown",e=>{if(e.key==="Enter")$("addObs").click()});
+refresh();
+</script></body></html>
