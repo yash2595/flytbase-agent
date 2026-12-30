@@ -7,7 +7,7 @@
 **No pre-fed data. No black box. No guessing.**
 
 [![Live Demo](https://img.shields.io/badge/▶_Live_Demo-flytbase--agent.onrender.com-16a34a?style=for-the-badge)](https://flytbase-agent.onrender.com/)
-[![Demo Video](https://img.shields.io/badge/🎬_Demo_Video-watch_here-7c3aed?style=for-the-badge)](#demo-video)
+[![Demo Video](https://img.shields.io/badge/🎬_Demo_Video-watch_here-7c3aed?style=for-the-badge)](https://youtu.be/XkKjHQa80WQ)
 [![Tests](https://img.shields.io/badge/Tests-12%2F12_passing-16a34a?style=for-the-badge)](#testing)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](#technology-stack)
 [![Gemini](https://img.shields.io/badge/Gemini-Vision_%2B_Grounded_Q%26A-4285F4?style=for-the-badge&logo=google&logoColor=white)](#perception-and-grounded-answers)
@@ -15,7 +15,7 @@
 
 [Live application](https://flytbase-agent.onrender.com/) ·
 [Health check](https://flytbase-agent.onrender.com/api/health) ·
-[Demo video](#demo-video) ·
+[Demo video](https://youtu.be/XkKjHQa80WQ) ·
 [Architecture](#architecture) ·
 [API](#api-reference) ·
 [Run locally](#getting-started)
@@ -47,7 +47,7 @@ FlytBase Patrol Intelligence is an agentic layer over patrol footage. It indexes
 
 ## Demo video
 
-🎬 **Watch the walkthrough:** <!-- VIDEO_LINK --> _link added at submission_
+🎬 **Watch the walkthrough:** [https://youtu.be/XkKjHQa80WQ](https://youtu.be/XkKjHQa80WQ)
 
 A 7-minute narrated demo: empty dashboard → upload and vision → one `HIGH` alert from three sightings → grounded Hinglish Q&A → a question it honestly refuses → custom rule → review queue → daily summary → architecture → tests.
 
